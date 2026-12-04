@@ -2,7 +2,7 @@
 <title>Slap John Pork</title><style>html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;display:flex;flex-direction:column;align-items:center;background:#1b1530;color:#fff;font-family:sans-serif;text-align:center}
 canvas{touch-action:none;cursor:pointer;display:block}#bar{padding:6px 8px;font-size:15px}#tip{padding:4px 8px;font-size:13px;opacity:.8}button{padding:4px 10px}</style></head><body>
-<div id="bar">Score: <b id="sc">0</b> | Slaps: <b id="n">0</b> | Dance: <b id="d">-</b> | <button onclick="mute=!mute">Sound</button></div>
+<div id="bar">Score: <b id="sc">0</b> | Best: <b id="best">0</b> | Moves: <b id="mv">0</b>/15 | Slaps: <b id="n">0</b> | Dance: <b id="d">-</b> | <button onclick="mute=!mute">Sound</button></div>
 <canvas id="c"></canvas>
 <div id="tip">Tap his head, snout, ears, belly, arms, legs... or his butt!</div>
 <script>
@@ -12,13 +12,13 @@ addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
 let mute=false,count=0,t=0,dance=null,dt=0,dur=3,hand=null,click=null,AC,hitName=null;
 const PINK='#f4b6a6',PINKD='#e08f84',PANTS='#2d3a63';
 function beep(f,d=.25){if(mute||!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sawtooth';g.gain.setValueAtTime(.15,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
-let beat=0;function tick(){if(!dance||mute||!AC)return;const n=Math.floor(dt*5);if(n!==beat){beat=n;beep(n%2?110:165,.12)}}
-c.addEventListener('pointerdown',e=>{e.preventDefault();const r=c.getBoundingClientRect();click={x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*700/r.height};if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()});
-const DANCES={Head:'bobblehead',Snout:'spin',Ear:'ear shimmy','Torso':'belly bounce',Belly:'belly bounce','Left arm':'disco','Left hand':'disco','Right arm':'the floss','Right hand':'the floss','Left leg':'can-can','Right leg':'moonwalk',Neck:'bobblehead',Butt:'TWERK'};
+let beat=0;function tick(){return;const n=Math.floor(dt*5);if(n!==beat){beat=n;beep(n%2?110:165,.12)}}
+c.addEventListener('pointerdown',e=>{e.preventDefault();if(!started){started=true;startMusic();return}const r=c.getBoundingClientRect();click={x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*700/r.height};if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()});
+const TW=['TWERK','TWERK: Booty Pop','TWERK: Side Sway','TWERK: Low Drop','TWERK: Cheek Clap','TWERK: Body Wave','TWERK: Helicopter'];let lastTw='';const DANCES={Head:'bobblehead',Snout:'spin',Ear:'ear shimmy','Torso':'belly bounce',Belly:'belly bounce','Left arm':'disco','Left hand':'disco','Right arm':'the floss','Right hand':'the floss','Left leg':'can-can','Right leg':'moonwalk',Neck:'bobblehead',Butt:'TWERK'};
 function part(name,fn,fill,stroke){x.beginPath();fn();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=3;x.stroke()}
  if(click&&x.isPointInPath(click.x*DPR,click.y*DPR))hitName=name}
 const ell=(cx,cy,rx,ry)=>x.ellipse(cx,cy,rx,ry,0,0,7), rr=(a,b,w,h,r)=>x.roundRect(a,b,w,h,r);
-function newP(){return{bx:0,by:0,br:0,sy:1,sx:1,hr:0,hy:0,hx:0,la:0,ra:0,ll:0,rl:0,er:0,lx:0,bend:0,back:0,tw:0,hipr:0}}
+function newP(){return{bx:0,by:0,br:0,sy:1,sx:1,hr:0,hy:0,hx:0,la:0,ra:0,ll:0,rl:0,er:0,lx:0,bend:0,back:0,tw:0,hipr:0,pop:0,sep:0}}
 function pose(d,k){const P=newP(),s=Math.sin(k*10),c2=Math.cos(k*10),s2=Math.sin(k*20),ab=Math.abs(s);
 switch(d){
 case'bobblehead':P.by=ab*-25;P.bend=ab*20;P.hr=s*.3;P.hy=-ab*10;P.la=1.2+s*.9;P.ra=1.2-s*.9;P.bx=s*15;P.lx=-s*15;P.ll=s*.15;P.rl=s*.15;break;
@@ -29,6 +29,12 @@ case'disco':P.bx=s*25;P.lx=-s*20;P.br=s*.1;P.ra=2.7*Math.max(0,c2)+.2;P.la=.3+Ma
 case'the floss':P.bx=s*40;P.lx=-s*45;P.br=s*.08;P.la=1.5+s*1.3;P.ra=1.5-s*1.3;P.hr=-s*.15;P.bend=15;P.by=0;break;
 case'can-can':P.ll=Math.max(0,s)*1.3;P.rl=-Math.max(0,-s)*1.3;P.la=1.6+s*.4;P.ra=1.6-s*.4;P.by=-ab*10;P.hr=s*.1;break;
 case'moonwalk':P.bx=Math.sin(k*4)*70;P.lx=P.bx*.2;P.ll=Math.sin(k*10)*.35;P.rl=-Math.sin(k*10)*.35;P.la=.6+s*.5;P.ra=.6-s*.5;P.br=.06;P.hr=-.08;P.hy=ab*-4;break;
+case'TWERK: Booty Pop':P.back=1;P.bend=42;P.pop=.2*Math.max(0,Math.sin(k*24))*(Math.sin(k*3.2)>-.2?1:0);P.tw=0;P.by=-P.pop*30;P.la=.5;P.ra=.5;P.hr=Math.sin(k*2)*.1;P.ll=.3;P.rl=-.3;break;
+case'TWERK: Side Sway':P.back=1;P.bend=48;P.tw=Math.sin(k*18)*1.3;P.lx=Math.sin(k*4.5)*34;P.bx=-P.lx*.6;P.hipr=Math.sin(k*4.5)*.13;P.la=.5;P.ra=.5;P.ll=.35;P.rl=-.35;P.hr=-P.hipr;break;
+case'TWERK: Low Drop':P.back=1;P.bend=18+Math.abs(Math.sin(k*3))*62;P.tw=Math.sin(k*24)*.7;P.pop=.06*Math.sin(k*24);P.la=.55;P.ra=.55;P.ll=.5;P.rl=-.5;P.hr=Math.sin(k*3)*.08;break;
+case'TWERK: Cheek Clap':P.back=1;P.bend=40;P.sep=4+Math.sin(k*15)*9;P.pop=.04*Math.sin(k*15);P.la=2.7;P.ra=2.7;P.hr=Math.sin(k*5)*.12;P.ll=.3;P.rl=-.3;P.by=-Math.abs(Math.sin(k*7.5))*8;break;
+case'TWERK: Body Wave':P.back=1;P.bend=35+Math.sin(k*6)*15;P.tw=Math.sin(k*12);P.br=Math.sin(k*12-1)*.09;P.sy=1+Math.sin(k*12-1.5)*.05;P.hy=Math.sin(k*12-3)*12;P.la=1.4+Math.sin(k*12)*.4;P.ra=1.4-Math.sin(k*12)*.4;P.ll=.3;P.rl=-.3;break;
+case'TWERK: Helicopter':P.back=1;P.bend=40;P.hipr=Math.sin(k*8)*.22;P.tw=Math.cos(k*8)*1.1;P.lx=Math.cos(k*8)*16;P.bx=-P.lx*.5;P.la=2.4;P.ra=2.4;P.hr=Math.sin(k*8)*.12;P.ll=.3;P.rl=-.3;break;
 case'TWERK':P.back=1;P.bend=45+Math.abs(s2)*12;P.by=0;P.tw=s2;P.la=.55;P.ra=.55;P.br=.03*s2;P.hr=Math.sin(k*3)*.1;P.hipr=s2*.06;P.ll=.35;P.rl=-.35;P.lx=s2*6;break;}
 return P}
 function limb(name,px,py,ang,len,w,col,hn){x.save();x.translate(px,py);x.rotate(ang);part(name,()=>rr(-w/2,-6,w,len,w/2),col,'#0003');if(hn){x.translate(0,len);part(hn,()=>ell(0,2,w*.7,w*.7),PINK,'#0003')}x.restore()}
@@ -56,6 +62,22 @@ for(let i=0;i<8;i++){const h=(i*45+t*120)%360;x.fillStyle=`hsla(${h},90%,60%,${.
 function burst(px,py,n){const cols=['#ff5d8f','#ffd23f','#3bceac','#6a8cff','#fff'];for(let i=0;i<n;i++){const a=Math.random()*6.28,v=2+Math.random()*6;pts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,l:1,col:cols[i%5],r:Math.random()*6,w:3+Math.random()*4})}}
 function note(){pts.push({x:320+(Math.random()-.5)*260,y:300,vx:(Math.random()-.5)*1.5,vy:-2-Math.random()*2,l:1,ch:['\u266A','\u266B','\u2605'][Math.floor(Math.random()*3)],col:'#fff',r:0,w:0})}
 function drawPts(){for(let i=pts.length-1;i>=0;i--){const q=pts[i];q.x+=q.vx;q.y+=q.vy;q.vy+=q.ch?-.01:.25;q.r+=.2;q.l-=.014;if(q.l<=0){pts.splice(i,1);continue}x.globalAlpha=q.l;x.fillStyle=q.col;if(q.ch){x.font='28px sans-serif';x.fillText(q.ch,q.x,q.y)}else{x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillRect(-q.w/2,-2,q.w,5);x.restore()}x.globalAlpha=1}}
+
+let started=false,step=0,nextT=0,musTimer,best=+(localStorage.getItem('jpBest')||0),seen=new Set(),allDone=false,say={t:'',life:0};
+document.getElementById('best').textContent=best;
+function startMusic(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();nextT=AC.currentTime+.1;musTimer=setInterval(sched,40)}
+function nz(time,dur,vol,hp){const b=AC.createBuffer(1,Math.floor(AC.sampleRate*dur),AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const sr=AC.createBufferSource();sr.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.setValueAtTime(vol,time);g.gain.exponentialRampToValueAtTime(.001,time+dur);sr.connect(f);f.connect(g);g.connect(AC.destination);sr.start(time)}
+function tone(time,freq,dur,vol,type,slide){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,time);if(slide)o.frequency.exponentialRampToValueAtTime(slide,time+dur);g.gain.setValueAtTime(vol,time);g.gain.exponentialRampToValueAtTime(.001,time+dur);o.connect(g);g.connect(AC.destination);o.start(time);o.stop(time+dur)}
+const BASS=[55,55,82.4,55,65.4,65.4,98,65.4],ARP=[220,262,330,392,330,262,220,196];
+function sched(){if(!AC)return;const sd=60/124/4;while(nextT<AC.currentTime+.15){if(!mute){const st=step%16,act=dance||mood==='angry',v=act?1:.45;
+if(st%4===0)tone(nextT,140,.15,.35*v,'sine',40);
+if(st%4===2)nz(nextT,.05,.08*v,7000);
+if(st===4||st===12)nz(nextT,.12,.12*v,1500);
+if(st%2===0)tone(nextT,BASS[(step>>1)%8]*(mood==='angry'?.5:1),.2,.1*v,'sawtooth');
+if(dance)tone(nextT,ARP[step%8]*(dance.startsWith('TWERK')?1:2),.12,.05,'square')}
+nextT+=sd;step++}}
+const SAYS=['Oink!','Hey!','Ow!','Again!','Ooh!','Nice!','Hehe!','Easy!'],BSAYS=['Ooh la la!','Hey now!','Watch it!','Cheeky!'];
+function saySomething(h){if(say.life>1.2)return;const a=h==='Butt'?BSAYS:SAYS;say={t:a[Math.floor(Math.random()*a.length)],life:1}}
 function draw(){requestAnimationFrame(draw);t+=1/60;x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,640,700);hitName=null;
 drawBG();
 let P=newP();
@@ -75,8 +97,8 @@ part('Left leg',()=>ell(270+P.ll*L*-1,470+L+P.bend*0+4,38,16),'#222');part('Righ
 // butt / hips
 x.save();x.translate(320,490);x.rotate(P.hipr);x.translate(-320,-490);
 const tw=P.tw;
-part('Butt',()=>ell(284,495,B?58:50,B?(48+tw*10):40),'#35457a','#0003');
-part('Butt',()=>ell(356,495,B?58:50,B?(48-tw*10):40),'#35457a','#0003');
+part('Butt',()=>ell(284-P.sep,495,(B?58:50)*(1+P.pop),(B?(48+tw*10):40)*(1+P.pop)),'#35457a','#0003');
+part('Butt',()=>ell(356+P.sep,495,(B?58:50)*(1+P.pop),(B?(48-tw*10):40)*(1+P.pop)),'#35457a','#0003');
 if(B){x.strokeStyle='#0005';x.lineWidth=3;x.beginPath();x.moveTo(320,455);x.lineTo(320,540);x.stroke()}
 x.restore();
 x.restore();
@@ -99,7 +121,7 @@ x.fillStyle='#8a3a45';for(const sd of[-1,1]){x.beginPath();ell(320+sd*18,195,9,1
 x.strokeStyle='#8a3a45';x.lineWidth=4;x.beginPath();if(mood==='angry'){ell(320,238,26,(angerT>1.1&&angerT<1.5)?22:9);x.fillStyle='#5a1020';x.fill()}else if(hurt>0){ell(320,236,16,20);x.fillStyle='#6a1f2e';x.fill()}else if(dance){x.arc(320,225,30,0.1,Math.PI-.1)}else{x.moveTo(280,238);x.quadraticCurveTo(320,252,360,238)}x.stroke();
 }else{x.fillStyle='#d9877c';x.beginPath();ell(320,120,60,28);x.fill()}
 x.restore();x.restore();
-if(click&&hitName&&mood!=='angry'){const d=DANCES[hitName];if(d){dance=d;dt=0;dur=d==='TWERK'?4:3;beat=0;anger+=1;if(anger>=7){mood='angry';angerT=0;spat=false;dance=null}count++;hurt=.45;combo=(t-lastSlap<1.6)?combo+1:1;lastSlap=t;comboShow=1.2;score+=10*combo;document.getElementById('sc').textContent=score;burst(click.x,click.y,18+combo*3);document.getElementById('n').textContent=count;document.getElementById('d').textContent=d+' ('+hitName+')';hand={x:click.x,y:click.y,t:0};if(navigator.vibrate)navigator.vibrate(40);beep(200);setTimeout(()=>beep(130),80)}}
+if(click&&hitName&&mood!=='angry'){let d=DANCES[hitName];if(hitName==='Butt'){let v;do{v=TW[Math.floor(Math.random()*TW.length)]}while(v===lastTw);lastTw=v;d=v}if(d){dance=d;dt=0;dur=d.startsWith('TWERK')?4.5:3;beat=0;anger+=1;if(anger>=7){mood='angry';angerT=0;spat=false;dance=null;say={t:'THAT IS IT!',life:2}}count++;seen.add(d);document.getElementById('mv').textContent=seen.size;if(seen.size===15&&!allDone){allDone=true;say={t:'ALL MOVES!',life:3};burst(320,300,80)}saySomething(hitName);hurt=.45;combo=(t-lastSlap<1.6)?combo+1:1;lastSlap=t;comboShow=1.2;score+=10*combo;document.getElementById('sc').textContent=score;if(score>best){best=score;localStorage.setItem('jpBest',best);document.getElementById('best').textContent=best}burst(click.x,click.y,18+combo*3);document.getElementById('n').textContent=count;document.getElementById('d').textContent=d+' ('+hitName+')';hand={x:click.x,y:click.y,t:0};if(navigator.vibrate)navigator.vibrate(40);beep(200);setTimeout(()=>beep(130),80)}}
 click=null;hurt=Math.max(0,hurt-1/60);if(!mood)anger=Math.max(0,anger-.3/60);if(dance&&Math.random()<.12)note();drawPts();comboShow=Math.max(0,comboShow-1/60);if(combo>1&&comboShow>0){x.save();x.globalAlpha=Math.min(1,comboShow*2);x.font='bold 44px sans-serif';x.textAlign='center';x.lineWidth=6;x.strokeStyle='#000';x.fillStyle='#ffe14a';x.translate(320,48);x.rotate(-.05);x.scale(1+comboShow*.12,1+comboShow*.12);x.strokeText('COMBO x'+combo,0,0);x.fillText('COMBO x'+combo,0,0);x.restore()}
 if(sp){sp.t+=1/60;const k=Math.min(1,sp.t/.45),px=320+(sp.tx-320)*k,py=250+(sp.ty-250)*k,r=8+k*k*55;const gr=x.createRadialGradient(px-r*.3,py-r*.3,2,px,py,r);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#bfe8a8');x.fillStyle=gr;x.beginPath();x.arc(px,py,r,0,7);x.fill();
  if(k>=1){const d=[];for(let i=0;i<9;i++)d.push({dx:(Math.random()-.5)*110,dy:(Math.random()-.5)*80,r:10+Math.random()*26,dl:30+Math.random()*90});splats.push({x:sp.tx,y:sp.ty,t:0,d});sp=null;beep(60,.2);burst(0,0,0)}}
@@ -107,6 +129,10 @@ for(let i=splats.length-1;i>=0;i--){const q=splats[i];q.t+=1/60;const a=q.t<4?1:
  x.beginPath();x.arc(q.x,q.y,52,0,7);x.fill();x.stroke();for(const o of q.d){x.beginPath();x.arc(q.x+o.dx,q.y+o.dy,o.r,0,7);x.fill();x.fillRect(q.x+o.dx-3,q.y+o.dy,6,Math.min(o.dl,q.t*40));x.beginPath();x.arc(q.x+o.dx,q.y+o.dy+Math.min(o.dl,q.t*40),5,0,7);x.fill()}x.restore()}
 if(mood==='angry'&&angerT>1.15&&angerT<2.4){x.save();x.font='bold 54px sans-serif';x.textAlign='center';x.lineWidth=7;x.strokeStyle='#000';x.fillStyle='#9eff7a';x.translate(320,110);x.rotate(.06);x.strokeText('PTOOEY!',0,0);x.fillText('PTOOEY!',0,0);x.restore()}
 x.fillStyle='#0007';x.fillRect(14,14,126,16);x.fillStyle=anger>4?'#ff3b30':'#ff9f1c';x.fillRect(16,16,122*Math.min(1,anger/7),12);x.font='11px sans-serif';x.fillStyle='#fff';x.textAlign='left';x.fillText('ANGER',18,42);
+if(say.life>0){say.life-=1/60;x.save();x.globalAlpha=Math.min(1,say.life*3);x.font='bold 22px sans-serif';const w=x.measureText(say.t).width+28,bx=480,by=110;x.fillStyle='#fff';x.beginPath();x.roundRect(bx-w/2,by,w,40,16);x.fill();x.beginPath();x.moveTo(bx-30,by+38);x.lineTo(bx-52,by+66);x.lineTo(bx-8,by+38);x.fill();x.fillStyle='#222';x.textAlign='center';x.fillText(say.t,bx,by+28);x.restore()}
+if(!started){x.fillStyle='rgba(10,5,30,.74)';x.fillRect(0,0,640,700);x.textAlign='center';x.lineJoin='round';x.font='bold 74px sans-serif';x.lineWidth=10;x.strokeStyle='#000';x.fillStyle='#ff7eb6';x.strokeText('SLAP',320,200);x.fillText('SLAP',320,200);x.fillStyle='#ffe14a';x.font='bold 66px sans-serif';x.strokeText('JOHN PORK',320,275);x.fillText('JOHN PORK',320,275);
+x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('Slap him. Make him dance. Find all 15 moves.',320,330);x.fillText("Don't slap too fast, he has a temper...",320,360);
+x.globalAlpha=.6+.4*Math.sin(t*5);x.font='bold 38px sans-serif';x.fillStyle='#9eff7a';x.strokeText('TAP TO START',320,470);x.fillText('TAP TO START',320,470);x.globalAlpha=1}
 if(hand){hand.t+=1/60;if(hand.t>.5)hand=null;else{x.save();x.globalAlpha=Math.max(0,1-hand.t*2);x.font='56px serif';x.translate(hand.x,hand.y);x.rotate(-.6+hand.t*3);x.fillText('\u{1F44B}',-28,20);x.restore();x.font='bold 40px sans-serif';x.fillStyle='#ffe14a';x.fillText('SLAP!',hand.x-50,hand.y-40-hand.t*80)}}
 }
 draw();
